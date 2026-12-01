@@ -11,7 +11,8 @@ export const errorHandler = (err, req, res, next) => {
     return res.status(400).json({ error: 'Invalid JSON' });
   }
 
-  // Prisma: a @unique field already has that value (username is the only one for now)
+  // Prisma: a @unique field already has that value. Only username gets here:
+  // a duplicate dmKey is handled in the conversation controller.
   if (err.code === 'P2002') {
     return res.status(409).json({ error: 'Username already taken' });
   }
