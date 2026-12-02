@@ -21,6 +21,12 @@ const openChat = (user, userId) =>
     .set('Authorization', `Bearer ${user.token}`)
     .send({ userId });
 
+const sendMessage = (user, conversationId, content = 'Hi') =>
+  request(app)
+    .post(`/conversations/${conversationId}/messages`)
+    .set('Authorization', `Bearer ${user.token}`)
+    .send({ content });
+
 const listChats = (user) =>
   request(app).get('/conversations').set('Authorization', `Bearer ${user.token}`);
 
@@ -109,8 +115,10 @@ describe('POST /conversations', () => {
 
 describe('GET /conversations', () => {
   test('only returns the chats you are a member of', async () => {
-    await openChat(ana, bob.id);
-    await openChat(bob, carol.id);
+    const anaBob = await openChat(ana, bob.id);
+    const bobCarol = await openChat(bob, carol.id);
+    await sendMessage(ana, anaBob.body.id);
+    await sendMessage(bob, bobCarol.body.id);
 
     const anaChats = await listChats(ana);
     const bobChats = await listChats(bob);
@@ -122,6 +130,14 @@ describe('GET /conversations', () => {
       'bob',
     ]);
     expect(bobChats.body).toHaveLength(2);
+  });
+
+  test('hides private chats without messages', async () => {
+    await openChat(ana, bob.id);
+
+    const res = await listChats(ana);
+
+    expect(res.body).toEqual([]);
   });
 
   test('returns an empty list when you have no chats', async () => {
