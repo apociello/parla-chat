@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { isValidId } from '../lib/ids.js';
 
 // Only the public fields of each member (never the password hash)
 const withMembers = {
@@ -16,7 +17,7 @@ export const openConversation = async (req, res) => {
   const myId = req.user.id;
   const { userId } = req.body ?? {};
 
-  if (!Number.isInteger(userId) || userId < 1) {
+  if (!isValidId(userId)) {
     return res.status(400).json({ error: 'userId must be a positive integer' });
   }
   if (userId === myId) {
@@ -49,10 +50,9 @@ export const openConversation = async (req, res) => {
   res.json(formatConversation(conversation));
 };
 
-// The conversations you are a member of, newest first
 export const listConversations = async (req, res) => {
   const conversations = await prisma.conversation.findMany({
-    where: { members: { some: { userId: req.user.id } } },
+    where: { members: { some: { userId: req.user.id } }, messages: { some: {} } },
     include: withMembers,
     orderBy: { createdAt: 'desc' },
   });

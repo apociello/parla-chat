@@ -13,6 +13,7 @@ model User {
   passwordHash String
 
   memberships Member[]
+  messages    Message[]
 }
 
 // For now only private chats. dmKey is "<smallerId>:<biggerId>", so each pair of users has one chat.
@@ -21,7 +22,8 @@ model Conversation {
   dmKey     String   @unique
   createdAt DateTime @default(now())
 
-  members Member[]
+  members  Member[]
+  messages Message[]
 }
 
 model Member {
@@ -33,4 +35,18 @@ model Member {
 
   @@id([userId, conversationId])
   @@index([conversationId])
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  senderId       Int
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  // A chat's messages sorted by id (= order they were sent), for the pages of 50
+  @@index([conversationId, id])
 }
