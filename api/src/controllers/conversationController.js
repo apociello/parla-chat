@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { isValidId } from '../lib/ids.js';
+import { messageFields } from '../lib/messages.js';
 
 // Only the public fields of each member (never the password hash)
 const withMembers = {
@@ -50,12 +51,50 @@ export const openConversation = async (req, res) => {
   res.json(formatConversation(conversation));
 };
 
+// The Chats tab: your chats with messages, the one with the newest message first,
+// each with its last message and how many messages from others you haven't read
 export const listConversations = async (req, res) => {
+  const myId = req.user.id;
+
   const conversations = await prisma.conversation.findMany({
-    where: { members: { some: { userId: req.user.id } }, messages: { some: {} } },
-    include: withMembers,
-    orderBy: { createdAt: 'desc' },
+    // lastMessageAt is null until the first message: empty private chats don't show up
+    where: { members: { some: { userId: myId } }, lastMessageAt: { not: null } },
+    include: {
+      members: { select: { lastReadAt: true, user: { select: { id: true, username: true } } } },
+      messages: { orderBy: { id: 'desc' }, take: 1, select: messageFields },
+    },
+    orderBy: { lastMessageAt: 'desc' },
   });
 
-  res.json(conversations.map(formatConversation));
+  // Each chat has its own lastReadAt, so one count per chat, all of them at the same time
+  const unreadCounts = await Promise.all(
+    conversations.map((conversation) => {
+      const me = conversation.members.find((member) => member.user.id === myId);
+
+      return prisma.message.count({
+        where: {
+          conversationId: conversation.id,
+          senderId: { not: myId },
+          createdAt: { gt: me.lastReadAt },
+        },
+      });
+    }),
+  );
+
+  res.json(
+    conversations.map((conversation, i) => ({
+      ...formatConversation(conversation),
+      lastMessage: conversation.messages[0],
+      unreadCount: unreadCounts[i],
+    })),
+  );
+};
+
+export const markAsRead = async (req, res) => {
+  await prisma.member.update({
+    where: { userId_conversationId: { userId: req.user.id, conversationId: req.conversationId } },
+    data: { lastReadAt: new Date() },
+  });
+
+  res.status(204).end();
 };

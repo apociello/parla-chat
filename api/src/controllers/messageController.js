@@ -1,11 +1,9 @@
 import { prisma } from '../lib/prisma.js';
 import { isValidId } from '../lib/ids.js';
+import { messageFields } from '../lib/messages.js';
 
 const PAGE_SIZE = 50;
 const MAX_LENGTH = 2000;
-
-// What the API sends back about a message
-const messageFields = { id: true, senderId: true, content: true, createdAt: true };
 
 // The 50 newest messages, or with ?before=<messageId> the 50 before that one.
 // If fewer than 50 come back, there are no older messages.
@@ -44,9 +42,19 @@ export const sendMessage = async (req, res) => {
     return res.status(400).json({ error: `Message must be at most ${MAX_LENGTH} characters` });
   }
 
-  const message = await prisma.message.create({
-    data: { conversationId: req.conversationId, senderId: req.user.id, content: text },
-    select: messageFields,
+  // Both writes or none: a message can never be saved without moving its chat to the top
+  const message = await prisma.$transaction(async (tx) => {
+    const newMessage = await tx.message.create({
+      data: { conversationId: req.conversationId, senderId: req.user.id, content: text },
+      select: messageFields,
+    });
+
+    await tx.conversation.update({
+      where: { id: req.conversationId },
+      data: { lastMessageAt: newMessage.createdAt },
+    });
+
+    return newMessage;
   });
 
   res.status(201).json(message);
