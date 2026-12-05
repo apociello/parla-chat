@@ -30,6 +30,11 @@ const sendMessage = (user, conversationId, content = 'Hi') =>
 const listChats = (user) =>
   request(app).get('/conversations').set('Authorization', `Bearer ${user.token}`);
 
+const markAsRead = (user, conversationId) =>
+  request(app)
+    .patch(`/conversations/${conversationId}/read`)
+    .set('Authorization', `Bearer ${user.token}`);
+
 // Every test starts with three users and no conversations
 beforeEach(async () => {
   await prisma.conversation.deleteMany();
@@ -145,5 +150,105 @@ describe('GET /conversations', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
+  });
+
+  test('puts the chat with the newest message first', async () => {
+    const withBob = await openChat(ana, bob.id);
+    const withCarol = await openChat(ana, carol.id);
+    await sendMessage(ana, withBob.body.id);
+    await sendMessage(ana, withCarol.body.id);
+
+    // Bob writes now: his chat goes back to the top, although it was created first
+    await sendMessage(bob, withBob.body.id);
+    const res = await listChats(ana);
+
+    expect(res.body.map((chat) => chat.id)).toEqual([withBob.body.id, withCarol.body.id]);
+  });
+
+  test('includes the last message of each chat', async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(ana, chat.body.id, 'Hi Bob');
+    await sendMessage(bob, chat.body.id, 'Hi Ana');
+
+    const res = await listChats(ana);
+
+    expect(res.body[0].lastMessage).toEqual({
+      id: expect.any(Number),
+      senderId: bob.id,
+      content: 'Hi Ana',
+      createdAt: expect.any(String),
+    });
+  });
+
+  test("never sends the members' lastReadAt", async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(ana, chat.body.id);
+
+    const res = await listChats(ana);
+
+    expect(res.body[0].members).toEqual(
+      expect.arrayContaining([
+        { id: ana.id, username: 'ana' },
+        { id: bob.id, username: 'bob' },
+      ]),
+    );
+  });
+});
+
+describe('unread messages', () => {
+  test('counts the messages from others, never your own', async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(ana, chat.body.id);
+    await sendMessage(bob, chat.body.id);
+    await sendMessage(bob, chat.body.id);
+
+    const anaChats = await listChats(ana);
+    const bobChats = await listChats(bob);
+
+    expect(anaChats.body[0].unreadCount).toBe(2);
+    expect(bobChats.body[0].unreadCount).toBe(1);
+  });
+
+  test('marking the chat as read sets the count back to 0', async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(bob, chat.body.id);
+
+    const res = await markAsRead(ana, chat.body.id);
+    const anaChats = await listChats(ana);
+
+    expect(res.status).toBe(204);
+    expect(anaChats.body[0].unreadCount).toBe(0);
+  });
+
+  test('messages after reading count again', async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(bob, chat.body.id);
+    await markAsRead(ana, chat.body.id);
+    await sendMessage(bob, chat.body.id);
+
+    const anaChats = await listChats(ana);
+
+    expect(anaChats.body[0].unreadCount).toBe(1);
+  });
+
+  test('only marks it as read for you', async () => {
+    const chat = await openChat(ana, bob.id);
+    await sendMessage(bob, chat.body.id);
+    await sendMessage(ana, chat.body.id);
+    await markAsRead(ana, chat.body.id);
+
+    const anaChats = await listChats(ana);
+    const bobChats = await listChats(bob);
+
+    expect(anaChats.body[0].unreadCount).toBe(0);
+    expect(bobChats.body[0].unreadCount).toBe(1);
+  });
+
+  test('someone outside the chat can not mark it as read', async () => {
+    const chat = await openChat(ana, bob.id);
+
+    const res = await markAsRead(carol, chat.body.id);
+
+    expect(res.status).toBe(404);
   });
 });
