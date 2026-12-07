@@ -8,7 +8,9 @@ import RequireAuth from './auth/RequireAuth.jsx';
 import GuestOnly from './auth/GuestOnly.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
-import ChatsPage from './pages/ChatsPage.jsx';
+import ChatsLayout from './pages/ChatsLayout.jsx';
+import NoChatSelected from './pages/NoChatSelected.jsx';
+import ChatPage from './pages/ChatPage.jsx';
 import '@mantine/core/styles.css';
 import './index.css';
 
@@ -22,7 +24,16 @@ const router = createBrowserRouter([
   },
   {
     element: <RequireAuth />,
-    children: [{ path: '/', element: <ChatsPage /> }],
+    children: [
+      {
+        path: '/',
+        element: <ChatsLayout />,
+        children: [
+          { index: true, element: <NoChatSelected /> },
+          { path: 'chats/:id', element: <ChatPage /> },
+        ],
+      },
+    ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);
