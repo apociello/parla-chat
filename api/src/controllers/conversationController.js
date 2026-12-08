@@ -90,6 +90,17 @@ export const listConversations = async (req, res) => {
   );
 };
 
+// One chat with its members, for the header of the chat screen.
+// requireMember already checked that it exists and that you are in it.
+export const getConversation = async (req, res) => {
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: req.conversationId },
+    include: withMembers,
+  });
+
+  res.json(formatConversation(conversation));
+};
+
 export const markAsRead = async (req, res) => {
   await prisma.member.update({
     where: { userId_conversationId: { userId: req.user.id, conversationId: req.conversationId } },
