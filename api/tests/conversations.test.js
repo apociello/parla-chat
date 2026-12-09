@@ -30,6 +30,11 @@ const sendMessage = (user, conversationId, content = 'Hi') =>
 const listChats = (user) =>
   request(app).get('/conversations').set('Authorization', `Bearer ${user.token}`);
 
+const getChat = (user, conversationId) =>
+  request(app)
+    .get(`/conversations/${conversationId}`)
+    .set('Authorization', `Bearer ${user.token}`);
+
 const markAsRead = (user, conversationId) =>
   request(app)
     .patch(`/conversations/${conversationId}/read`)
@@ -192,6 +197,38 @@ describe('GET /conversations', () => {
         { id: bob.id, username: 'bob' },
       ]),
     );
+  });
+});
+
+describe('GET /conversations/:id', () => {
+  test('returns the chat with its members, even without messages', async () => {
+    const chat = await openChat(ana, bob.id);
+
+    const res = await getChat(bob, chat.body.id);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(chat.body.id);
+    expect(res.body.members).toHaveLength(2);
+    expect(res.body.members).toEqual(
+      expect.arrayContaining([
+        { id: ana.id, username: 'ana' },
+        { id: bob.id, username: 'bob' },
+      ]),
+    );
+  });
+
+  test('someone outside the chat gets a 404', async () => {
+    const chat = await openChat(ana, bob.id);
+
+    const res = await getChat(carol, chat.body.id);
+
+    expect(res.status).toBe(404);
+  });
+
+  test('a chat that does not exist gives the same 404', async () => {
+    const res = await getChat(ana, 999999);
+
+    expect(res.status).toBe(404);
   });
 });
 
