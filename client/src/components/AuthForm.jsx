@@ -33,17 +33,14 @@ const MODES = {
   },
 };
 
-// The login and register forms: same fields, different endpoint and texts
 export default function AuthForm({ mode }) {
   const texts = MODES[mode];
   const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  // useMutation: for requests that change something on the server (here, POST)
   const authMutation = useMutation({
     mutationFn: () => apiFetch(texts.path, { method: 'POST', body: { username, password } }),
-    // The API returns { token, user }: saving it logs us in, and GuestOnly sends us to the chats
     onSuccess: login,
   });
 

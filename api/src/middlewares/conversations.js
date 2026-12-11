@@ -1,8 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { isValidId } from '../lib/ids.js';
 
-// Only lets the request through if you are a member of the conversation in /:id,
-// and leaves its id in req.conversationId. Goes after requireAuth.
 export const requireMember = async (req, res, next) => {
   const conversationId = Number(req.params.id);
 

@@ -7,7 +7,6 @@ let ana;
 let bob;
 let carol;
 
-// Registers a user through the API, so we also get a real token
 const createUser = async (username) => {
   const res = await request(app)
     .post('/auth/register')
@@ -40,7 +39,6 @@ const markAsRead = (user, conversationId) =>
     .patch(`/conversations/${conversationId}/read`)
     .set('Authorization', `Bearer ${user.token}`);
 
-// Every test starts with three users and no conversations
 beforeEach(async () => {
   await prisma.conversation.deleteMany();
   await prisma.user.deleteMany();
@@ -163,7 +161,6 @@ describe('GET /conversations', () => {
     await sendMessage(ana, withBob.body.id);
     await sendMessage(ana, withCarol.body.id);
 
-    // Bob writes now: his chat goes back to the top, although it was created first
     await sendMessage(bob, withBob.body.id);
     const res = await listChats(ana);
 

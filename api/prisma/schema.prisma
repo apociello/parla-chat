@@ -16,7 +16,7 @@ model User {
   messages    Message[]
 }
 
-// For now only private chats. dmKey is "<smallerId>:<biggerId>", so each pair of users has one chat.
+// dmKey is "<smallerId>:<biggerId>", so each pair of users has one chat
 model Conversation {
   id        Int      @id @default(autoincrement())
   dmKey         String    @unique
@@ -49,6 +49,5 @@ model Message {
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
-  // A chat's messages sorted by id (= order they were sent), for the pages of 50
   @@index([conversationId, id])
 }

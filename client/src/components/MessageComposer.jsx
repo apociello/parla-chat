@@ -5,7 +5,6 @@ import { apiFetch } from '../lib/api.js';
 
 const MAX_LENGTH = 2000;
 
-// The box to write and send a message. Enter sends, Shift+Enter adds a new line.
 export default function MessageComposer({ chatId }) {
   const [content, setContent] = useState('');
   const queryClient = useQueryClient();
@@ -14,11 +13,9 @@ export default function MessageComposer({ chatId }) {
     mutationFn: (text) =>
       apiFetch(`/conversations/${chatId}/messages`, { method: 'POST', body: { content: text } }),
     onSuccess: (message) => {
-      // Add the new message at the end of the newest page, without asking for all of them again
       queryClient.setQueryData(['messages', chatId], (old) =>
         old ? { ...old, pages: [[...old.pages[0], message], ...old.pages.slice(1)] } : old,
       );
-      // The chat list changes: this chat goes to the top with the new last message
       queryClient.invalidateQueries({ queryKey: ['conversations'], exact: true });
       setContent('');
     },

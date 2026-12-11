@@ -3,7 +3,6 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 
-// Every test starts with no users
 beforeEach(async () => {
   await prisma.user.deleteMany();
 });

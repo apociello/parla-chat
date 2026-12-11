@@ -18,7 +18,6 @@ export default function ChatPage() {
     queryFn: () => apiFetch(`/conversations/${id}`),
   });
 
-  // Opening a chat marks it as read, so its unread badge in the list goes away
   useEffect(() => {
     apiFetch(`/conversations/${id}/read`, { method: 'PATCH' })
       .then(() => queryClient.invalidateQueries({ queryKey: ['conversations'], exact: true }))
@@ -40,7 +39,7 @@ export default function ChatPage() {
   }
 
   return (
-    // key: a new chat starts from scratch (scroll at the bottom, empty message box)
+    // key resets the scroll and the message box when the chat changes
     <Flex key={id} direction="column" h="100%">
       <ChatHeader chat={chat} myId={session.user.id} />
       <MessageList chatId={id} myId={session.user.id} />

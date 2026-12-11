@@ -2,8 +2,6 @@ import { Outlet, useMatch } from 'react-router';
 import { Box, Flex } from '@mantine/core';
 import ChatList from '../components/ChatList.jsx';
 
-// Desktop: chat list on the left, open chat on the right.
-// Mobile (below "sm"): one at a time, the list at "/" and the chat at "/chats/:id".
 export default function ChatsLayout() {
   const isChatOpen = useMatch('/chats/:id') !== null;
 

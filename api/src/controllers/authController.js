@@ -4,14 +4,10 @@ import { signToken } from '../lib/jwt.js';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-// 3-20 characters: lowercase letters, numbers and underscores
 const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
 
-// What the API sends back about a user (never the password hash)
 const publicUser = ({ id, username }) => ({ id, username });
 
-// Express 5 leaves req.body undefined when the request has no JSON body.
-// Usernames are saved in lowercase, so "Pepe" and "pepe" are the same user.
 const getCredentials = (body = {}) => ({
   username: typeof body.username === 'string' ? body.username.trim().toLowerCase() : '',
   password: typeof body.password === 'string' ? body.password : '',
@@ -36,7 +32,6 @@ export const register = async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // A duplicate username makes Prisma throw P2002, the error handler turns it into a 409
   const user = await prisma.user.create({ data: { username, passwordHash } });
 
   res.status(201).json({ token: signToken(user.id), user: publicUser(user) });

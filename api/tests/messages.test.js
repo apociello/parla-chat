@@ -26,7 +26,6 @@ const getMessages = (user, conversationId, query = '') =>
     .get(`/conversations/${conversationId}/messages${query}`)
     .set('Authorization', `Bearer ${user.token}`);
 
-// Every test starts with Ana and Bob sharing an empty chat, and Carol outside it
 beforeEach(async () => {
   await prisma.conversation.deleteMany();
   await prisma.user.deleteMany();
@@ -122,7 +121,6 @@ describe('GET /conversations/:id/messages', () => {
   });
 
   test('loads 50 at a time, and the older ones with ?before', async () => {
-    // 55 messages: "1" is the oldest and "55" the newest
     await prisma.message.createMany({
       data: Array.from({ length: 55 }, (_, i) => ({
         conversationId: chatId,

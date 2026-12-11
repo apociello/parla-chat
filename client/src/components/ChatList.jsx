@@ -10,10 +10,8 @@ import NewChatModal from './NewChatModal.jsx';
 export default function ChatList() {
   const { session, logout } = useAuth();
   const openChat = useMatch('/chats/:id');
-  // Whether the "New chat" modal is open, with functions to open and close it
   const [isNewChatOpen, newChatModal] = useDisclosure(false);
 
-  // queryKey names this data in the cache: other parts of the app can update it later
   const {
     data: chats,
     isPending,

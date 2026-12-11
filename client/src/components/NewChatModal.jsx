@@ -5,10 +5,8 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { Alert, Avatar, Center, Loader, Modal, NavLink, Stack, Text, TextInput } from '@mantine/core';
 import { apiFetch } from '../lib/api.js';
 
-// Search a user by username and open the chat with them
 export default function NewChatModal({ opened, onClose }) {
   const [search, setSearch] = useState('');
-  // Only changes 300 ms after the last key, so we don't ask the API for every letter
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
   const navigate = useNavigate();
 
@@ -19,7 +17,6 @@ export default function NewChatModal({ opened, onClose }) {
   } = useQuery({
     queryKey: ['users', debouncedSearch],
     queryFn: () => apiFetch(`/users?search=${encodeURIComponent(debouncedSearch)}`),
-    // Don't search with an empty box
     enabled: debouncedSearch !== '',
   });
 
@@ -28,7 +25,6 @@ export default function NewChatModal({ opened, onClose }) {
     onClose();
   };
 
-  // Opens the chat (the existing one, or a new empty one) and goes to it
   const openChatMutation = useMutation({
     mutationFn: (userId) => apiFetch('/conversations', { method: 'POST', body: { userId } }),
     onSuccess: (chat) => {

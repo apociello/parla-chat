@@ -3,7 +3,6 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
 
-// Registers a user through the API, so we also get a real token
 const createUser = async (username) => {
   const res = await request(app)
     .post('/auth/register')

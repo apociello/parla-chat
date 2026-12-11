@@ -38,7 +38,6 @@ const router = createBrowserRouter([
   { path: '*', element: <Navigate to="/" replace /> },
 ]);
 
-// Keeps the data asked to the API in a cache shared by the whole app
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById('root')).render(

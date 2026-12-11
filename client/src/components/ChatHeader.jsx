@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { ActionIcon, Avatar, Group, Text } from '@mantine/core';
 
-// Who you are talking to. The back arrow only shows on mobile, where the list is hidden.
 export default function ChatHeader({ chat, myId }) {
   const other = chat?.members.find((member) => member.id !== myId);
 
