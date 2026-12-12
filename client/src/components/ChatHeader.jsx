@@ -15,14 +15,10 @@ export default function ChatHeader({ chat, myId }) {
         ←
       </ActionIcon>
 
-      {other && (
-        <>
-          <Avatar name={other.username} color="initials" size="sm" />
-          <Text fw={500} truncate="end">
-            {other.username}
-          </Text>
-        </>
-      )}
+      <Avatar name={other?.username} color="initials" size="sm" />
+      <Text fw={500} truncate="end">
+        {other?.username}
+      </Text>
     </Group>
   );
 }
